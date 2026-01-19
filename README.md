@@ -1,6 +1,27 @@
 # Fit 2 TCX
 
-Python script to confirm FIT files into TCX files so they can be easily analyzed by other tools.
+Python script to convert Garmin FIT files into TCX files so they can be easily analyzed by other tools.
 
-The input file is based on a given path, the output file will be in the same folder as the input but with a different name. The new name should have the date and activity name (ie: 2025-01-25_weight_lifting.tcx)
+## Usage
 
+You can run the script using `uv` to process a directory of FIT files.
+
+```bash
+uv run python main.py convert <INPUT_DIRECTORY> [--output-dir <OUTPUT_DIRECTORY>]
+```
+
+### Examples
+
+**Convert all files in the `samples` directory and save them to `output`:**
+
+```bash
+uv run python main.py convert samples --output-dir output
+```
+
+**Convert all files in the current directory:**
+
+```bash
+uv run python main.py convert .
+```
+
+The script will automatically create the output directory if it does not exist.
