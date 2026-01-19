@@ -13,31 +13,43 @@ def version():
 
 @app.command()
 def convert(
-    input_fit: Path = typer.Argument(..., exists=True, help="Path to the input FIT file"),
-    output_tcx: Path = typer.Option(None, help="Path to the output TCX file. Defaults to input filename with .tcx extension")
+    input_dir: Path = typer.Argument(..., exists=True, file_okay=False, dir_okay=True, help="Directory containing input FIT files"),
+    output_dir: Path = typer.Option(None, file_okay=False, dir_okay=True, help="Directory to save output TCX files. Defaults to input directory")
 ):
     """
-    Convert a Garmin FIT file to a TCX file.
+    Convert all Garmin FIT files in a directory to TCX files.
     """
-    if output_tcx is None:
-        output_tcx = input_fit.with_suffix(".tcx")
+    # If output_dir is provided, create it if it doesn't exist
+    if output_dir:
+        output_dir.mkdir(parents=True, exist_ok=True)
     
-    try:
-        typer.echo(f"Reading {input_fit}...")
-        activity = read_fit_file(input_fit)
-        
-        typer.echo(f"Found activity with {len(activity.trackpoints)} trackpoints started at {activity.start_time}")
-        
-        typer.echo(f"Writing to {output_tcx}...")
-        write_tcx_file(activity, output_tcx)
-        
-        typer.echo("Done!")
-        
-    except Exception as e:
-        typer.echo(f"Error: {e}", err=True)
-        # In debug mode we might want to raise
-        # raise e
-        sys.exit(1)
+    fit_files = list(input_dir.glob("*.fit"))
+    if not fit_files:
+        typer.echo(f"No .fit files found in {input_dir}")
+        return
+
+    typer.echo(f"Found {len(fit_files)} FIT files in {input_dir}")
+
+    for input_fit in fit_files:
+        try:
+            # Determine output path
+            if output_dir:
+                output_tcx = output_dir / input_fit.with_suffix(".tcx").name
+            else:
+                output_tcx = input_fit.with_suffix(".tcx")
+
+            typer.echo(f"Processing {input_fit.name} -> {output_tcx.name}...")
+            
+            activity = read_fit_file(input_fit)
+            # typer.echo(f"  Found activity with {len(activity.trackpoints)} trackpoints started at {activity.start_time}")
+            
+            write_tcx_file(activity, output_tcx)
+            
+        except Exception as e:
+            typer.echo(f"Error processing {input_fit.name}: {e}", err=True)
+            continue
+            
+    typer.echo("Done!")
 
 if __name__ == "__main__":
     app()
