@@ -15,8 +15,19 @@ class TrackPoint:
     power_watts: Optional[int] = None
 
 @dataclass
-class Activity:
+class Lap:
     start_time: datetime
     trackpoints: List[TrackPoint] = field(default_factory=list)
-    sport: str = "Biking"  # Default to Biking, can be inferred
+    total_time_seconds: float = 0.0
+    distance_meters: float = 0.0
+    calories: Optional[int] = None
+    intensity: str = "Active"
+    trigger_method: str = "Manual"
+    reps: Optional[int] = None  # From total_cycles
+    
+@dataclass
+class Activity:
+    start_time: datetime
+    laps: List[Lap] = field(default_factory=list)
+    sport: str = "Other" 
     id: Optional[str] = None # Generally the start time formatted

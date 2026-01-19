@@ -33,57 +33,54 @@ def write_tcx_file(activity: Activity, output_path: Path):
     rec_id = format_datetime(activity.start_time)
     activity_elem.append(E("Id", rec_id))
     
-    # Simple case: 1 Lap containing all trackpoints
-    lap_elem = E("Lap", StartTime=rec_id)
-    activity_elem.append(lap_elem)
-    
-    # TotalTimeSeconds, DistanceMeters are required in Lap usually, 
-    # but we will minimally populate for now or calculate from trackpoints
-    # For robust TCX, we should probably calculate strict totals.
-    # Let's check last-first for time/distance
-    total_time = 0.0
-    total_dist = 0.0
-    if activity.trackpoints:
-        total_time = (activity.trackpoints[-1].time - activity.trackpoints[0].time).total_seconds()
-        if activity.trackpoints[-1].distance_meters:
-            total_dist = activity.trackpoints[-1].distance_meters
-
-    lap_elem.append(E("TotalTimeSeconds", str(total_time)))
-    lap_elem.append(E("DistanceMeters", str(total_dist)))
-    
-    # We can omit Calorries/Intensity etc if unknown, sometimes 0 is safer
-    lap_elem.append(E("Calories", "0")) 
-    lap_elem.append(E("Intensity", "Active"))
-    lap_elem.append(E("TriggerMethod", "Manual"))
-    
-    track_elem = E("Track")
-    lap_elem.append(track_elem)
-    
-    for tp in activity.trackpoints:
-        tp_elem = E("Trackpoint")
-        tp_elem.append(E("Time", format_datetime(tp.time)))
+    for lap in activity.laps:
+        lap_start_str = format_datetime(lap.start_time)
+        lap_elem = E("Lap", StartTime=lap_start_str)
+        activity_elem.append(lap_elem)
         
-        if tp.latitude is not None and tp.longitude is not None:
-            pos_elem = E("Position")
-            pos_elem.append(E("LatitudeDegrees", str(tp.latitude)))
-            pos_elem.append(E("LongitudeDegrees", str(tp.longitude)))
-            tp_elem.append(pos_elem)
+        lap_elem.append(E("TotalTimeSeconds", str(lap.total_time_seconds)))
+        lap_elem.append(E("DistanceMeters", str(lap.distance_meters)))
+        
+        if lap.calories is not None:
+             lap_elem.append(E("Calories", str(lap.calories)))
+        else:
+             lap_elem.append(E("Calories", "0"))
+             
+        lap_elem.append(E("Intensity", lap.intensity))
+        lap_elem.append(E("TriggerMethod", lap.trigger_method))
+        
+        # Add Notes if Reps are present (Unofficial standard, but common)
+        if lap.reps is not None:
+            lap_elem.append(E("Notes", f"Reps: {lap.reps}"))
+        
+        track_elem = E("Track")
+        lap_elem.append(track_elem)
+        
+        for tp in lap.trackpoints:
+            tp_elem = E("Trackpoint")
+            tp_elem.append(E("Time", format_datetime(tp.time)))
             
-        if tp.altitude_meters is not None:
-            tp_elem.append(E("AltitudeMeters", str(tp.altitude_meters)))
-            
-        if tp.distance_meters is not None:
-            tp_elem.append(E("DistanceMeters", str(tp.distance_meters)))
-            
-        if tp.heart_rate is not None:
-            hr_elem = E("HeartRateBpm")
-            hr_elem.append(E("Value", str(tp.heart_rate)))
-            tp_elem.append(hr_elem)
-            
-        if tp.cadence is not None:
-            tp_elem.append(E("Cadence", str(tp.cadence)))
+            if tp.latitude is not None and tp.longitude is not None:
+                pos_elem = E("Position")
+                pos_elem.append(E("LatitudeDegrees", str(tp.latitude)))
+                pos_elem.append(E("LongitudeDegrees", str(tp.longitude)))
+                tp_elem.append(pos_elem)
+                
+            if tp.altitude_meters is not None:
+                tp_elem.append(E("AltitudeMeters", str(tp.altitude_meters)))
+                
+            if tp.distance_meters is not None:
+                tp_elem.append(E("DistanceMeters", str(tp.distance_meters)))
+                
+            if tp.heart_rate is not None:
+                hr_elem = E("HeartRateBpm")
+                hr_elem.append(E("Value", str(tp.heart_rate)))
+                tp_elem.append(hr_elem)
+                
+            if tp.cadence is not None:
+                tp_elem.append(E("Cadence", str(tp.cadence)))
 
-        track_elem.append(tp_elem)
+            track_elem.append(tp_elem)
         
     tree = etree.ElementTree(root)
     
